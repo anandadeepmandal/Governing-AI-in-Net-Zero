@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Governing AI in Net Zero Public Services – Prototype Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --accent: #0f766e;
+            --accent-soft: #ccfbf1;
+            --accent-strong: #0f766e;
+            --danger: #b91c1c;
+            --warning: #f97316;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --radius-lg: 16px;
+            --radius-xl: 22px;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+                sans-serif;
+            background: radial-gradient(circle at top, #e0f2fe 0, #f8fafc 45%, #f1f5f9 100%);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #0f172a, #0369a1);
+            color: white;
+            padding: 2.5rem 1.5rem 2rem;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.4);
+        }
+
+        .header-inner {
+            max-width: 1300px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1.5rem;
+        }
+
+        .funding-block {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            text-align: right;
+            font-size: 0.78rem;
+            color: #e2e8f0;
+            line-height: 1.3;
+        }
+
+        .funding-block strong {
+            font-weight: 600;
+        }
+
+        @media (max-width: 640px) {
+            .header-top {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .funding-block {
+                align-items: flex-start;
+                text-align: left;
+            }
+        }
+
+        .header-title {
+            font-size: clamp(1.9rem, 3vw, 2.4rem);
+            font-weight: 700;
+            letter-spacing: 0.01em;
+        }
+
+        .header-subtitle {
+            font-size: 0.95rem;
+            color: #e2e8f0;
+            max-width: 700px;
+        }
+
+        .header-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+
+        .meta-pill {
+            font-size: 0.8rem;
+            padding: 0.45rem 0.8rem;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.35);
+            border: 1px solid rgba(148, 163, 184, 0.6);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .meta-pill span {
+            font-weight: 500;
+        }
+
+        /* Navigation */
+        .nav-tabs {
+            background: white;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid var(--border);
+            box-shadow: 0 6px 15px rgba(15, 23, 42, 0.05);
+        }
+
+        .nav-inner {
+            max-width: 1300px;
+            margin: 0 auto;
+            display: flex;
+            gap: 0.25rem;
+            padding: 0.4rem 1.5rem;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            border: none;
+            background: transparent;
+            padding: 0.75rem 1.2rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--muted);
+            cursor: pointer;
+            border-radius: 999px;
+            white-space: nowrap;
+            transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+        }
+
+        .nav-tab.active {
+            background: #0f172a;
+            color: #e0f2fe;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.35);
+        }
+
+        .nav-tab:hover:not(.active) {
+            background: #e2e8f0;
+        }
+
+        /* Layout */
+        .page {
+            max-width: 1300px;
+            margin: 1.8rem auto 3rem;
+            padding: 0 1.5rem 1rem;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem 1.3rem;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            box-shadow: 0 12px 25px rgba(15, 23, 42, 0.05);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .card-subtitle {
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .badge-soft {
+            padding: 0.3rem 0.7rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            background: #e0f2fe;
+            color: #075985;
+            font-weight: 500;
+        }
+
+        /* Grid helpers */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+            gap: 1.4rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.1rem;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        @media (max-width: 960px) {
+            .grid-2,
+            .grid-3,
+            .grid-4 {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        /* KPI cards */
+        .kpi-card {
+            border-radius: var(--radius-lg);
+            padding: 1rem 1.1rem;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: linear-gradient(145deg, #f8fafc, #e2f3ff);
+        }
+
+        .kpi-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            margin-bottom: 0.3rem;
+        }
+
+        .kpi-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 0.2rem;
+        }
+
+        .kpi-subtitle {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .kpi-chip {
+            margin-top: 0.5rem;
+            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .kpi-chip.positive {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .kpi-chip.negative {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        /* Alert band */
+        .alert {
+            border-radius: var(--radius-xl);
+            padding: 0.9rem 1.1rem;
+            background: linear-gradient(120deg, #ecfeff, #eff6ff);
+            border: 1px solid #bfdbfe;
+            display: flex;
+            gap: 0.8rem;
+            align-items: flex-start;
+            margin-bottom: 1.3rem;
+        }
+
+        .alert-icon {
+            font-size: 1.1rem;
+            margin-top: 0.1rem;
+        }
+
+        .alert-content strong {
+            font-weight: 600;
+        }
+
+        .alert-content {
+            font-size: 0.9rem;
+            color: #0f172a;
+        }
+
+        /* AI insights */
+        .insights-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+
+        .insight {
+            border-radius: var(--radius-lg);
+            padding: 0.7rem 0.8rem;
+            background: #f8fafc;
+            border: 1px dashed #cbd5f5;
+        }
+
+        .insight-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .insight-pill {
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-weight: 600;
+        }
+
+        .insight-body {
+            font-size: 0.83rem;
+            color: var(--muted);
+        }
+
+        /* Pipeline stage chips */
+        .stage-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+        }
+
+        .stage-chip {
+            font-size: 0.8rem;
+            padding: 0.35rem 0.7rem;
+            border-radius: 999px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+        }
+
+        .stage-chip span {
+            font-weight: 600;
+            margin-right: 0.25rem;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+
+        th, td {
+            padding: 0.45rem 0.35rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+        }
+
+        /* Toolkit controls */
+        .slider-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .slider-label {
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            color: var(--muted);
+        }
+
+        input[type="range"] {
+            width: 100%;
+        }
+
+        .scenario-summary {
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        /* Badge statuses */
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            display: inline-block;
+            margin-right: 0.35rem;
+        }
+
+        .status-high {
+            background: #b91c1c;
+        }
+
+        .status-med {
+            background: #f97316;
+        }
+
+        .status-low {
+            background: #16a34a;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="header-top">
+                <div>
+                    <h1 class="header-title">Governing AI in Net Zero Public Services</h1>
+                    <p class="header-subtitle">
+                        Prototype dashboard showing how fairness, health equity, and AI governance
+                        can be monitored across a net zero decision pipeline in UK public services.
+                    </p>
+                </div>
+
+                <div class="funding-block">
+                    Funded by<br>
+                    <strong>IDAI University of Birmingham</strong>
+                </div>
+            </div>
+
+            <div class="header-meta">
+                <div class="meta-pill">🌱 <span>Net Zero Public Services</span></div>
+                <div class="meta-pill">🤖 <span>AI & Algorithmic Governance</span></div>
+                <div class="meta-pill">⚖️ <span>Fairness & Health Equity</span></div>
+                <div class="meta-pill">🧪 <span>6-Month Seed – Prototype Toolkit</span></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="nav-tabs">
+        <div class="nav-inner">
+            <button class="nav-tab active" data-target="tab-exec" onclick="switchTab('tab-exec')">
+                Executive Overview
+            </button>
+            <button class="nav-tab" data-target="tab-pipeline" onclick="switchTab('tab-pipeline')">
+                Decision Pipeline
+            </button>
+            <button class="nav-tab" data-target="tab-fairness" onclick="switchTab('tab-fairness')">
+                Fairness & Health Equity
+            </button>
+            <button class="nav-tab" data-target="tab-governance" onclick="switchTab('tab-governance')">
+                Governance Readiness
+            </button>
+            <button class="nav-tab" data-target="tab-toolkit" onclick="switchTab('tab-toolkit')">
+                Fairness-by-Design Toolkit
+            </button>
+        </div>
+    </nav>
+
+    <!-- Page Content -->
+    <main class="page">
+        <!-- EXEC OVERVIEW -->
+        <section id="tab-exec" class="tab-content active">
+            <div class="alert">
+                <div class="alert-icon">📌</div>
+                <div class="alert-content">
+                    <strong>Headline insight:</strong>
+                    Across the mapped AI-supported net zero pipeline, the highest combined
+                    fairness and health-equity risk appears at the <strong>targeting</strong> and
+                    <strong>resource allocation</strong> stages, particularly for
+                    high-deprivation communities.
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Programme KPIs (Prototype)</div>
+                            <div class="card-subtitle">
+                                Synthetic indicators illustrating typical outputs of the 6-month project.
+                            </div>
+                        </div>
+                        <span class="badge-soft">Simulated data</span>
+                    </div>
+
+                    <div class="grid-3" style="margin-top:0.3rem;">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Pipelines mapped</div>
+                            <div class="kpi-value">4</div>
+                            <div class="kpi-subtitle">Transport, housing, energy, health</div>
+                            <div class="kpi-chip positive">▲ High coverage</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">High-risk stages</div>
+                            <div class="kpi-value">3 / 8</div>
+                            <div class="kpi-subtitle">Stages with risk ≥ 0.7</div>
+                            <div class="kpi-chip negative">⚠ Needs redesign</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Fairness controls embedded</div>
+                            <div class="kpi-value">62%</div>
+                            <div class="kpi-subtitle">Priority recommendations implemented</div>
+                            <div class="kpi-chip positive">✓ On track</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:1.2rem;">
+                        <div style="font-size:0.82rem; font-weight:600; margin-bottom:0.4rem;">
+                            System-level risk profile
+                        </div>
+                        <canvas id="overallRiskChart" height="140"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">AI-Driven Insights (Mock-up)</div>
+                            <div class="card-subtitle">
+                                Example narrative insights the toolkit could generate for policymakers.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="insights-list">
+                        <div class="insight">
+                            <div class="insight-header">
+                                <span class="insight-pill">Insight 1</span>
+                                <span style="font-size:0.78rem;">
+                                    <span class="status-dot status-high"></span>
+                                    High-deprivation areas
+                                </span>
+                            </div>
+                            <div class="insight-body">
+                                Targeting models for retrofit funding allocate
+                                <strong>28% less resource per capita</strong> to the most deprived quintile
+                                than to the least deprived, after controlling for building stock and emission
+                                potential. Embedding fairness constraints at the targeting stage reduces this gap
+                                to <strong>9%</strong> with no material loss in carbon savings.
+                            </div>
+                        </div>
+                        <div class="insight">
+                            <div class="insight-header">
+                                <span class="insight-pill">Insight 2</span>
+                                <span style="font-size:0.78rem;">
+                                    <span class="status-dot status-med"></span>
+                                    Health-sensitive groups
+                                </span>
+                            </div>
+                            <div class="insight-body">
+                                When optimisation explicitly weights respiratory health indicators, the
+                                prioritisation of households near major roads increases by
+                                <strong>+15 percentage points</strong>, while overall emission reduction falls by
+                                only <strong>1.8%</strong>. This suggests scope to <em>re-tune</em> objectives
+                                with modest trade-offs.
+                            </div>
+                        </div>
+                        <div class="insight">
+                            <div class="insight-header">
+                                <span class="insight-pill">Insight 3</span>
+                                <span style="font-size:0.78rem;">
+                                    <span class="status-dot status-low"></span>
+                                    Governance levers
+                                </span>
+                            </div>
+                            <div class="insight-body">
+                                Authorities that incorporate fairness-by-design checklists at both
+                                <strong>procurement</strong> and <strong>model sign-off</strong> stages show a
+                                <strong>35%</strong> reduction in high-risk decisions flagged by the toolkit’s
+                                explainability module.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PIPELINE -->
+        <section id="tab-pipeline" class="tab-content">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">AI-Supported Net Zero Decision Pipeline</div>
+                            <div class="card-subtitle">
+                                Conceptual stages used in the project to map how decisions are made
+                                from data to implementation.
+                            </div>
+                        </div>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:0.8rem;">
+                        Each stage is scored on a 0–1 scale for <strong>fairness risk</strong> and
+                        <strong>health-equity risk</strong>, based on qualitative mapping, stakeholder
+                        workshops and model interrogation.
+                    </p>
+
+                    <div style="margin-bottom:0.9rem;">
+                        <canvas id="pipelineRiskChart" height="170"></canvas>
+                    </div>
+
+                    <div class="stage-list">
+                        <div class="stage-chip"><span>1</span>Problem framing</div>
+                        <div class="stage-chip"><span>2</span>Data capture & linkage</div>
+                        <div class="stage-chip"><span>3</span>Feature engineering</div>
+                        <div class="stage-chip"><span>4</span>Model training</div>
+                        <div class="stage-chip"><span>5</span>Targeting & prioritisation</div>
+                        <div class="stage-chip"><span>6</span>Resource allocation</div>
+                        <div class="stage-chip"><span>7</span>Implementation</div>
+                        <div class="stage-chip"><span>8</span>Monitoring & feedback</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Highest-Risk Stages (Example Output)</div>
+                            <div class="card-subtitle">
+                                Prototype table highlighting where fairness-by-design interventions
+                                should be focused.
+                            </div>
+                        </div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Stage</th>
+                                <th>Fairness risk</th>
+                                <th>Health-equity risk</th>
+                                <th>Priority</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>5. Targeting & prioritisation</td>
+                                <td>0.82</td>
+                                <td>0.89</td>
+                                <td><span class="status-dot status-high"></span>High</td>
+                            </tr>
+                            <tr>
+                                <td>6. Resource allocation</td>
+                                <td>0.78</td>
+                                <td>0.84</td>
+                                <td><span class="status-dot status-high"></span>High</td>
+                            </tr>
+                            <tr>
+                                <td>2. Data capture & linkage</td>
+                                <td>0.71</td>
+                                <td>0.66</td>
+                                <td><span class="status-dot status-med"></span>Medium</td>
+                            </tr>
+                            <tr>
+                                <td>8. Monitoring & feedback</td>
+                                <td>0.55</td>
+                                <td>0.61</td>
+                                <td><span class="status-dot status-med"></span>Medium</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAIRNESS & HEALTH -->
+        <section id="tab-fairness" class="tab-content">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Distribution of Net Zero Benefits</div>
+                            <div class="card-subtitle">
+                                Example equity comparison across deprivation quintiles for a
+                                decarbonisation programme.
+                            </div>
+                        </div>
+                        <span class="badge-soft">Equity view</span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:0.8rem;">
+                        Bars show the share of total retrofit investment and estimated health
+                        benefit (e.g. hospital admissions avoided) accruing to each deprivation
+                        quintile. A perfectly equitable distribution would track the population share.
+                    </p>
+                    <canvas id="equityOutcomesChart" height="180"></canvas>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Example Fairness Diagnostics</div>
+                            <div class="card-subtitle">
+                                Summary statistics the toolkit could surface from underlying models.
+                            </div>
+                        </div>
+                    </div>
+                    <table style="margin-bottom:0.9rem;">
+                        <thead>
+                            <tr>
+                                <th>Indicator</th>
+                                <th>Baseline</th>
+                                <th>With fairness-by-design</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>False-negative rate (high-risk homes)</td>
+                                <td>23%</td>
+                                <td>11%</td>
+                            </tr>
+                            <tr>
+                                <td>Share of budget to most deprived quintile</td>
+                                <td>14%</td>
+                                <td>23%</td>
+                            </tr>
+                            <tr>
+                                <td>Respiratory admissions avoided (per 10k)</td>
+                                <td>7.2</td>
+                                <td>9.1</td>
+                            </tr>
+                            <tr>
+                                <td>Overall emission reduction (kt CO₂e)</td>
+                                <td>100</td>
+                                <td>98.1</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="scenario-summary">
+                        This tab illustrates how the prototype can show decision-makers the
+                        <strong>joint behaviour</strong> of climate and health objectives under different
+                        fairness configurations, rather than treating fairness as an after-thought.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- GOVERNANCE -->
+        <section id="tab-governance" class="tab-content">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">AI Governance Readiness by Organisation</div>
+                            <div class="card-subtitle">
+                                Illustrative maturity scores across key dimensions (0–5 scale).
+                            </div>
+                        </div>
+                        <span class="badge-soft">Maturity model</span>
+                    </div>
+                    <canvas id="maturityRadarChart" height="210"></canvas>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Key Governance Gaps (Mock-up)</div>
+                            <div class="card-subtitle">
+                                The toolkit could synthesise priority actions emerging from the mapping.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="insights-list">
+                        <div class="insight">
+                            <div class="insight-header">
+                                <span class="insight-pill">Gap A</span>
+                                <span style="font-size:0.78rem;">Procurement</span>
+                            </div>
+                            <div class="insight-body">
+                                Only <strong>1 of 4</strong> participating bodies requires suppliers to
+                                demonstrate <em>systematic fairness testing</em> for AI-enabled solutions.
+                                Introducing a common procurement checklist would significantly
+                                standardise expectations.
+                            </div>
+                        </div>
+                        <div class="insight">
+                            <div class="insight-header">
+                                <span class="insight-pill">Gap B</span>
+                                <span style="font-size:0.78rem;">Monitoring</span>
+                            </div>
+                            <div class="insight-body">
+                                None of the mapped pipelines currently implements <strong>post-deployment
+                                health-equity monitoring</strong>. The project’s toolkit proposes a
+                                lightweight indicator set to plug this gap.
+                            </div>
+                        </div>
+                        <div class="insight">
+                            <div class="insight-header">
+                                <span class="insight-pill">Gap C</span>
+                                <span style="font-size:0.78rem;">Participation</span>
+                            </div>
+                            <div class="insight-body">
+                                Community and patient voices are primarily consulted at the
+                                <em>end</em> of the pipeline. Embedding structured participation at the
+                                problem-framing and evaluation stages is expected to reduce
+                                fairness risk at those points by ~<strong>25–30%</strong>.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TOOLKIT / SCENARIOS -->
+        <section id="tab-toolkit" class="tab-content">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Fairness-by-Design Scenario Slider</div>
+                            <div class="card-subtitle">
+                                Simple prototype showing trade-offs between net zero performance and
+                                fairness/health objectives.
+                            </div>
+                        </div>
+                        <span class="badge-soft">Interactive mock-up</span>
+                    </div>
+
+                    <div class="slider-row">
+                        <div class="slider-label">
+                            <span>Weight on fairness &amp; health equity</span>
+                            <span id="fairnessWeightLabel">0.5</span>
+                        </div>
+                        <input id="fairnessWeight" type="range" min="0" max="1" step="0.05" value="0.5" />
+                    </div>
+
+                    <div class="slider-row">
+                        <div class="slider-label">
+                            <span>Weight on net zero (emissions)</span>
+                            <span id="netZeroWeightLabel">0.5</span>
+                        </div>
+                        <input id="netZeroWeight" type="range" min="0" max="1" step="0.05" value="0.5" />
+                    </div>
+
+                    <p class="scenario-summary" id="scenarioSummary" style="margin-top:0.7rem;"></p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Scenario Outcomes (Illustrative)</div>
+                            <div class="card-subtitle">
+                                Normalised indices (baseline = 1.0) under the chosen weighting.
+                            </div>
+                        </div>
+                    </div>
+                    <canvas id="tradeoffChart" height="190"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- JS: Tabs + Charts -->
+    <script>
+        function switchTab(id) {
+            document.querySelectorAll(".tab-content").forEach((el) =>
+                el.classList.remove("active")
+            );
+            document.getElementById(id).classList.add("active");
+
+            document.querySelectorAll(".nav-tab").forEach((btn) =>
+                btn.classList.remove("active")
+            );
+            const btn = document.querySelector(`.nav-tab[data-target="${id}"]`);
+            if (btn) btn.classList.add("active");
+        }
+
+        // ---------- DATA (SIMULATED) ----------
+
+        // Stage risks
+        const stages = [
+            "Problem framing",
+            "Data capture & linkage",
+            "Feature engineering",
+            "Model training",
+            "Targeting & prioritisation",
+            "Resource allocation",
+            "Implementation",
+            "Monitoring & feedback",
+        ];
+
+        const fairnessRisk = [0.58, 0.71, 0.64, 0.52, 0.82, 0.78, 0.49, 0.55];
+        const healthRisk = [0.46, 0.66, 0.51, 0.48, 0.89, 0.84, 0.57, 0.61];
+
+        // Deprivation quintiles
+        const quintiles = ["Q1 (most deprived)", "Q2", "Q3", "Q4", "Q5 (least deprived)"];
+        const populationShare = [20, 20, 20, 20, 20];
+        const investmentShare = [14, 17, 20, 23, 26];
+        const healthBenefitShare = [24, 22, 20, 18, 16];
+
+        // Governance maturity
+        const maturityDims = [
+            "Strategy",
+            "Data & models",
+            "Fairness & ethics",
+            "Health equity",
+            "Monitoring",
+            "Participation",
+        ];
+        const orgA = [4, 3, 2, 2, 3, 2];
+        const orgB = [3, 4, 3, 3, 2, 2];
+        const orgC = [2, 2, 2, 1, 1, 1];
+
+        // Overall risk index per pipeline segment (for exec chart)
+        const segments = ["Early", "Mid", "Late"];
+        const combinedRisk = [0.63, 0.81, 0.58];
+
+        // ---------- CHARTS ----------
+
+        let overallRiskChart,
+            pipelineRiskChart,
+            equityOutcomesChart,
+            maturityRadarChart,
+            tradeoffChart;
+
+        function buildCharts() {
+            const fontSmall = {
+                family: "'system-ui'",
+                size: 11,
+            };
+
+            // Overall risk (exec)
+            const ctxOverall = document
+                .getElementById("overallRiskChart")
+                .getContext("2d");
+            overallRiskChart = new Chart(ctxOverall, {
+                type: "bar",
+                data: {
+                    labels: segments,
+                    datasets: [
+                        {
+                            label: "Combined fairness & health-equity risk",
+                            data: combinedRisk.map((x) => Math.round(x * 100)),
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ctx.parsed.y + " / 100",
+                            },
+                        },
+                    },
+                    scales: {
+                        x: {
+                            ticks: { font: fontSmall },
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                font: fontSmall,
+                                callback: (v) => v,
+                            },
+                        },
+                    },
+                },
+            });
+
+            // Pipeline risk (stacked)
+            const ctxPipeline = document
+                .getElementById("pipelineRiskChart")
+                .getContext("2d");
+            pipelineRiskChart = new Chart(ctxPipeline, {
+                type: "bar",
+                data: {
+                    labels: stages,
+                    datasets: [
+                        {
+                            label: "Fairness risk",
+                            data: fairnessRisk,
+                            stack: "risk",
+                        },
+                        {
+                            label: "Health-equity risk",
+                            data: healthRisk,
+                            stack: "risk",
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: { font: fontSmall },
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ctx.dataset.label + ": " + ctx.parsed.y.toFixed(2),
+                            },
+                        },
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            ticks: {
+                                font: fontSmall,
+                                maxRotation: 45,
+                                minRotation: 0,
+                            },
+                        },
+                        y: {
+                            stacked: true,
+                            max: 2,
+                            ticks: {
+                                font: fontSmall,
+                                callback: (v) => v.toFixed(1),
+                            },
+                        },
+                    },
+                },
+            });
+
+            // Equity outcomes
+            const ctxEquity = document
+                .getElementById("equityOutcomesChart")
+                .getContext("2d");
+            equityOutcomesChart = new Chart(ctxEquity, {
+                type: "bar",
+                data: {
+                    labels: quintiles,
+                    datasets: [
+                        { label: "Population share", data: populationShare },
+                        { label: "Investment share", data: investmentShare },
+                        { label: "Health benefit share", data: healthBenefitShare },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: { font: fontSmall },
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ctx.dataset.label + ": " + ctx.parsed.y + "%",
+                            },
+                        },
+                    },
+                    scales: {
+                        x: {
+                            ticks: { font: fontSmall },
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 35,
+                            ticks: {
+                                font: fontSmall,
+                                callback: (v) => v + "%",
+                            },
+                        },
+                    },
+                },
+            });
+
+            // Governance radar
+            const ctxRadar = document
+                .getElementById("maturityRadarChart")
+                .getContext("2d");
+            maturityRadarChart = new Chart(ctxRadar, {
+                type: "radar",
+                data: {
+                    labels: maturityDims,
+                    datasets: [
+                        { label: "Authority A", data: orgA, fill: true },
+                        { label: "Authority B", data: orgB, fill: true },
+                        { label: "Authority C", data: orgC, fill: true },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: { font: fontSmall },
+                        },
+                    },
+                    scales: {
+                        r: {
+                            min: 0,
+                            max: 5,
+                            ticks: {
+                                stepSize: 1,
+                                backdropColor: "transparent",
+                                font: fontSmall,
+                            },
+                            pointLabels: { font: fontSmall },
+                        },
+                    },
+                },
+            });
+
+            // Trade-off chart – initial dataset (will be updated by sliders)
+            const ctxTradeoff = document
+                .getElementById("tradeoffChart")
+                .getContext("2d");
+            tradeoffChart = new Chart(ctxTradeoff, {
+                type: "bar",
+                data: {
+                    labels: ["Emission reduction index", "Health equity index"],
+                    datasets: [
+                        {
+                            label: "Scenario outcome",
+                            data: [1, 1],
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ctx.parsed.y.toFixed(2),
+                            },
+                        },
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1.2,
+                            ticks: {
+                                font: fontSmall,
+                                callback: (v) => v.toFixed(1),
+                            },
+                        },
+                        x: {
+                            ticks: { font: fontSmall },
+                        },
+                    },
+                },
+            });
+        }
+
+        // ---------- TOOLKIT SCENARIO LOGIC ----------
+
+        function updateScenario() {
+            const fairnessSlider = document.getElementById("fairnessWeight");
+            const netZeroSlider = document.getElementById("netZeroWeight");
+            const fairnessLabel = document.getElementById("fairnessWeightLabel");
+            const netZeroLabel = document.getElementById("netZeroWeightLabel");
+            const summary = document.getElementById("scenarioSummary");
+
+            const fairnessW = parseFloat(fairnessSlider.value);
+            const netZeroW = parseFloat(netZeroSlider.value);
+
+            fairnessLabel.textContent = fairnessW.toFixed(2);
+            netZeroLabel.textContent = netZeroW.toFixed(2);
+
+            // Normalise weights to sum to 1 (for interpretation)
+            const total = fairnessW + netZeroW || 1;
+            const fShare = fairnessW / total;
+            const nShare = netZeroW / total;
+
+            // Toy response function:
+            // - Emissions index falls slightly as fairness share rises
+            // - Health equity index rises as fairness share rises
+            const baseEmissions = 1.0;
+            const baseEquity = 1.0;
+
+            const emissionsIndex =
+                baseEmissions * (1.03 * nShare + 0.9 * fShare); // small loss at high fairness
+            const equityIndex =
+                baseEquity * (0.95 * nShare + 1.15 * fShare); // gain at high fairness
+
+            if (tradeoffChart) {
+                tradeoffChart.data.datasets[0].data = [
+                    emissionsIndex,
+                    equityIndex,
+                ];
+                tradeoffChart.update();
+            }
+
+            let narrative;
+            if (fShare > 0.65) {
+                narrative =
+                    "The scenario strongly emphasises fairness and health equity. Emissions performance remains close to baseline, " +
+                    "but the toolkit surfaces a marked improvement in health outcomes for high-risk communities.";
+            } else if (nShare > 0.65) {
+                narrative =
+                    "This configuration prioritises net zero targets. Emission reductions are maximised, " +
+                    "but the distribution of benefits becomes more unequal and high-risk groups receive less protection.";
+            } else {
+                narrative =
+                    "Weights are relatively balanced. The toolkit identifies moderate gains in equity with only a marginal " +
+                    "impact on net zero performance, indicating a region of ‘low-regret’ fairness interventions.";
+            }
+
+            summary.textContent = narrative;
+        }
+
+        window.addEventListener("load", () => {
+            buildCharts();
+            updateScenario();
+            document
+                .getElementById("fairnessWeight")
+                .addEventListener("input", updateScenario);
+            document
+                .getElementById("netZeroWeight")
+                .addEventListener("input", updateScenario);
+        });
+    </script>
+</body>
+</html>
